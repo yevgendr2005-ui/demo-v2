@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Forest Survival 3D</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
+</head>
+
+<body>
+    <!-- Horror Intro Cutscene -->
+    <div id="intro-cutscene" class="intro-cutscene">
+        <div class="intro-lightning"></div>
+        <div class="intro-scanline"></div>
+        <div class="intro-vignette"></div>
+        <div class="intro-text-box">
+            <div id="intro-line-1" class="intro-line">DARK FOREST SHOWS NO MERCY...</div>
+            <div id="intro-line-2" class="intro-subline">Some entered the woods. None walked back out.</div>
+            <div id="intro-line-3" class="intro-subline-danger">SURVIVE 5 PHASES, DEFEAT THE GIANT & ESCAPE THROUGH THE EXIT</div>
+        </div>
+        <button id="skip-intro-btn" class="skip-intro-btn" type="button">SKIP INTRO</button>
+    </div>
+
+    <!-- Top Directional Zombie Spawn Alert -->
+    <div id="top-spawn-alert" class="top-spawn-alert"></div>
+
+    <!-- Compact Side Notifications (Phases, Cabin, Shed, Alerts) -->
+    <div id="side-toast-stack" class="side-toast-stack"></div>
+
+    <!-- Gameplay HUD -->
+    <div id="ui" class="hidden">
+        <div class="hud-panel">
+            <div>HP: <span id="health">5/5</span></div>
+            <div>Weapon: <span id="current-weapon">BLASTER (1)</span></div>
+            <div>Grenades [3]: <span id="grenade-count">0</span></div>
+            <div>Bandages [4]: <span id="bandage-count">1</span> | [G]: Toss</div>
+            <div>Exit Key: <span id="key-status">NO</span></div>
+            <div>Flashlight (F): <span id="flashlight-status">OFF</span></div>
+            <div>Phase: <span id="phase-indicator">1 / 5</span></div>
+            <div>Zombies Killed: <span id="kills">0</span></div>
+            <div>Time: <span id="timer">00:00</span></div>
+            <div>Room: <span id="online-status-badge">SOLO</span></div>
+
+            <div class="stamina-container">
+                <span>STAMINA</span>
+                <div class="stamina-bar-bg">
+                    <div id="stamina-bar"></div>
+                </div>
+            </div>
+
+            <div id="charge-hud" class="charge-container hidden">
+                <span>CHARGE DMG: <strong id="charge-dmg-value">1</strong> / 5 (<span id="charge-percent">0%</span>)</span>
+                <div class="charge-bar-bg">
+                    <div id="charge-bar"></div>
+                </div>
+            </div>
+
+            <button id="music-toggle-btn" class="hud-btn" type="button">SOUND: ON (M)</button>
+            <button id="back-to-menu-btn" class="hud-btn" type="button">MENU</button>
+        </div>
+
+        <!-- Giant Boss Health Bar -->
+        <div id="boss-hud" class="boss-hud hidden">
+            <div class="boss-label">GIANT ZOMBIE — <span id="boss-hp-text">50 / 50</span></div>
+            <div class="boss-bar-bg">
+                <div id="boss-hp-bar"></div>
+            </div>
+        </div>
+
+        <!-- Exit Door Prompt -->
+        <div id="escape-prompt" class="escape-prompt hidden"></div>
+
+        <div id="crosshair">+</div>
+    </div>
+
+    <!-- Hidden / Legacy Banner Reference Kept Safe -->
+    <div id="phase-banner" class="phase-banner hidden">
+        <div class="phase-content">
+            <div id="phase-warning" class="phase-warning">WARNING!</div>
+            <div id="phase-title" class="phase-title">PHASE 1 / 5</div>
+            <div id="phase-subtitle" class="phase-subtitle">Shadows stir in the dark woods...</div>
+        </div>
+    </div>
+
+    <!-- Main Menu with Tabs & Animated Horror Decor -->
+    <div id="main-menu" class="menu-screen hidden">
+        <div class="menu-blood-top-left"></div>
+        <div class="menu-blood-top-right"></div>
+        <div class="menu-blood-bottom-right"></div>
+        <div class="menu-ambient-glow"></div>
+        <div class="menu-embers"></div>
+        <div class="menu-scan-sweep"></div>
+
+        <div class="menu-layout">
+            <div class="menu-sidebar">
+                <div class="menu-brand">DARK FOREST</div>
+                <button id="play-game-btn" class="menu-play-btn" type="button">START GAME</button>
+
+                <nav class="menu-tabs">
+                    <button class="tab-btn active" data-page="page-overview" type="button">MAIN</button>
+                    <button class="tab-btn" data-page="page-controls" type="button">CONTROLS</button>
+                    <button class="tab-btn" data-page="page-developer" type="button">CREATOR</button>
+                    <button class="tab-btn" data-page="page-online" type="button">ONLINE GAME</button>
+                </nav>
+            </div>
+
+            <div class="menu-pages">
+                <!-- Tab 1: Main & Leaderboard -->
+                <section id="page-overview" class="menu-page active">
+                    <h1 class="glitch-title">DARK FOREST: SURVIVAL</h1>
+                    <p class="subtitle">The dark woods hide something far worse than shadows...</p>
+                    <p class="hint-line">Hold LMB up to 4s for a charged beam (up to 5 DMG). The shed restores HP.</p>
+
+                    <div id="leaderboard-preview" class="leaderboard-box">
+                        <h3>Top Survivors</h3>
+                        <ul id="high-scores-list"></ul>
+                    </div>
+                </section>
+
+                <!-- Tab 2: Controls & Settings -->
+                <section id="page-controls" class="menu-page">
+                    <h2>CONTROLS & SETTINGS</h2>
+                    <div class="controls-list">
+                        <p><b>W A S D</b> — Move</p>
+                        <p><b>Shift</b> — Sprint (consumes stamina)</p>
+                        <p><b>Space</b> — Jump</p>
+                        <p><b>LMB (hold up to 4s)</b> — Charged beam (1 to 5 DMG)</p>
+                        <p><b>E</b> — Cabin door | <b>F</b> — Flashlight | <b>G</b> — Toss item</p>
+                        <p><b>1 / 2 / 3 / 4</b> — Blaster / Fists / Grenade / Bandage</p>
+                        <p><b>M</b> — Toggle sound</p>
+                    </div>
+
+                    <div class="sliders-box">
+                        <div class="slider-row">
+                            <label for="sens-slider">Mouse Sensitivity: <span id="sens-value">1.00</span></label>
+                            <input id="sens-slider" type="range" min="0.2" max="2.5" step="0.05" value="1.0">
+                        </div>
+
+                        <div class="slider-row">
+                            <label for="brightness-slider">Brightness: <span id="brightness-value">100%</span></label>
+                            <input id="brightness-slider" type="range" min="55" max="145" step="5" value="100">
+                        </div>
+
+                        <button id="reset-settings-btn" class="secondary-btn" type="button">RESET DEFAULTS</button>
+                    </div>
+                </section>
+
+                <!-- Tab 3: Creator -->
+                <section id="page-developer" class="menu-page">
+                    <h2>CREATOR INFO</h2>
+                    <div class="dev-card">
+                        <p class="dev-highlight">Created by: <b>Drozhzhin Yevhenii</b></p>
+                        <p>Project: <b>Dark Forest Survival 3D</b> (Three.js + Web Audio API).</p>
+                        <p>Features 5 survival phases, Giant Zombie boss, shed safe zone, cabin door breach mechanic, and cross-device multiplayer room support.</p>
+                    </div>
+                </section>
+
+                <!-- Tab 4: Online Game -->
+                <section id="page-online" class="menu-page">
+                    <h2>ONLINE GAME (UP TO 3 PLAYERS)</h2>
+
+                    <div class="online-card">
+                        <div class="relay-row">
+                            <span id="relay-status-badge" class="relay-badge">LOCAL / LAN SYNC</span>
+                            <input id="relay-url-input" class="online-input relay-input" type="text" placeholder="Optional WSS relay URL (e.g. wss://your-relay.example)">
+                            <button id="connect-relay-btn" class="secondary-btn" type="button">Connect Relay</button>
+                        </div>
+                    </div>
+
+                    <div class="online-card">
+                        <h3>CREATE ROOM</h3>
+                        <div class="online-grid">
+                            <input id="room-name-input" class="online-input" type="text" placeholder="Room name (e.g. Night Hunters)">
+                            <input id="room-pass-input" class="online-input" type="password" placeholder="Password (optional)">
+                        </div>
+                        <button id="create-room-btn" class="online-btn online-btn-green" type="button">+ Create Room & Get Code</button>
+                    </div>
+
+                    <div class="online-card">
+                        <h3>JOIN BY ROOM CODE</h3>
+                        <div class="online-grid-code">
+                            <input id="join-room-code-input" class="online-input online-code-input" type="text" maxlength="10" placeholder="Room code (e.g. RM-1234)">
+                            <input id="join-room-pass-input" class="online-input" type="password" placeholder="Password (if required)">
+                            <button id="join-by-code-btn" class="online-btn online-btn-blue" type="button">Join by Code</button>
+                        </div>
+                    </div>
+
+                    <div class="online-card">
+                        <div class="online-list-top">
+                            <h3>ACTIVE ROOMS</h3>
+                            <button id="refresh-rooms-btn" class="secondary-btn" type="button">Refresh</button>
+                        </div>
+                        <div id="rooms-list" class="rooms-list"></div>
+                    </div>
+
+                    <div id="active-room-panel" class="online-room-box hidden">
+                        <div class="online-room-header">
+                            <span id="active-room-title" class="online-room-title"></span>
+                            <button id="copy-room-code-btn" class="secondary-btn" type="button">Copy Code</button>
+                        </div>
+                        <ul id="room-players-list" class="room-players-list"></ul>
+                        <div class="online-room-actions">
+                            <button id="start-room-match-btn" class="online-btn online-btn-green hidden" type="button">Start Multiplayer Match</button>
+                            <button id="leave-room-btn" class="online-btn online-btn-red" type="button">Leave Room</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Screen -->
+    <div id="victory-screen" class="victory-screen hidden">
+        <div class="victory-blood-overlay"></div>
+        <div class="victory-content">
+            <div class="victory-tag">EXTRACTION COMPLETE</div>
+            <h1 class="victory-title">YOU SURVIVED THE DARK FOREST!</h1>
+            <p class="victory-sub">The giant fell and the exit gates opened.</p>
+            <p>Zombies Killed: <span id="win-score">0</span></p>
+            <p>Time Survived: <span id="win-time">00:00</span></p>
+            <p class="redirect-notice">Returning to menu in <span id="win-redirect-timer">4</span>s...</p>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over" class="screen-overlay hidden">
+        <h1 class="death-title">YOU DIED</h1>
+        <p>The forest claimed you.</p>
+        <p>Final Score (Kills): <span id="final-score">0</span></p>
+        <p>Time Survived: <span id="final-time">00:00</span></p>
+        <p class="redirect-notice">Returning to menu in <span id="redirect-timer">4</span>s...</p>
+
+        <div class="leaderboard-section">
+            <h3>Leaderboard History</h3>
+            <ul id="game-over-scores"></ul>
+        </div>
+
+        <button id="restart-btn" type="button">MAIN MENU NOW</button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
